@@ -1,44 +1,152 @@
-# Instructions
-- Clone the repository
-- Create a branch called `technical-challenge` were you will be adding all your work.
-- Update readme with an `Execution Instructions` section explaining how to run/test you implementation.
+# Documentación: Doubly Linked List en Ruby
 
-# Challenge
-### Doubly Linked lists
+## ¿Qué es una Lista Doblemente Enlazada?
 
-A doubly linked list is a data structure consisting of nodes, where each node contains data, a reference to the next node in the sequence, and a reference to the previous node.
+Una **lista doblemente enlazada** es una estructura de datos donde cada elemento (nodo) almacena un valor y dos referencias: una al nodo siguiente y otra al nodo anterior. Esto permite recorrer la lista en ambas direcciones.
 
-**Example:**
 ```
-      head
-       |
-       v
-+------+------+     +------+------+     +------+------+     +------+------+     +------+------+     +------+------+      +------+------+
-| prev | data |     | prev | data |     | prev | data |     | prev | data |     | prev | data |     | prev | data |      | prev | data |
-|  -   |  10  | <---|  10  |  20  | <---|  20  |  30  | <---|  30  |  10  | <---|  10  |  15  | <---|  15  |  20  | <--- |  20  |  20  | <- tail
-| next |      |---> | next |      |---> | next |      |---> | next |      |---> | next |      |---> | next |      | ---> | next |      |
-|  20  |      |     |  30  |      |     |  10  |      |     |  15  |      |     |  20  |      |     |  20  |      |      |  -   |      |
-+------+------+     +------+------+     +------+------+     +------+------+     +------+------+     +------+------+      +------+------+
-                                                                   ^                                       ^                    ^
-                                                            DUPLICATE OF 10                                |- DUPLICATES OF 20 -|
+nil ← [nodo1] ⇄ [nodo2] ⇄ [nodo3] → nil
+       (head)                (tail)
 ```
 
-Your task is to implement a doubly linked list from scratch, supporting the following operations:
-- Insert head
-- Insert tail
-- Remove an element (By index or value, your choice)
-- Remove all duplicate nodes ensuring a single occurrence of each value is kept
-- Search for an element, returning it's index if found
-- Size of the list
+---
 
-Your code must be implemented to be as performant as possible. Additionally, be sure to include an example that tests your implementation.
+## Clases
 
-# Additional details
-- You can resolve the challenge using the programming language of your preference.
+### `Node`
 
-- You have 1 hour to complete the challenge.
+Representa cada elemento de la lista.
 
-- After finishing, upload the changes in a Pull Request, assign it to yourself and ensure you request review from any of the invited collaborators to your repository.
+| Atributo | Descripción |
+|----------|-------------|
+| `@val`   | El valor almacenado en el nodo |
+| `@next`  | Referencia al siguiente nodo |
+| `@prev`  | Referencia al nodo anterior |
 
+**Ejemplo de uso:**
+```ruby
+node = Node.new(10)
+node.val  # => 10
+node.next # => nil
+node.prev # => nil
+```
 
-**Good luck :)**
+---
+
+### `DoubleLinkedList`
+
+Gestiona la lista completa. Internamente mantiene:
+
+- `@head` → primer nodo de la lista
+- `@tail` → último nodo de la lista
+- `@size` → contador de nodos
+
+---
+
+## Métodos
+
+### `insert_head(data)`
+
+Inserta un nuevo nodo **al inicio** de la lista.
+
+- Si la lista está vacía, el nuevo nodo se convierte en `head` y `tail`.
+- Si ya tiene elementos, el nuevo nodo apunta al `head` actual y pasa a ser el nuevo `head`.
+
+```ruby
+list = DoubleLinkedList.new
+list.insert_head(10)  # Lista: [10]
+list.insert_head(20)  # Lista: [20] ⇄ [10]
+list.insert_head(30)  # Lista: [30] ⇄ [20] ⇄ [10]
+```
+
+---
+
+### `insert_tail(data)`
+
+Inserta un nuevo nodo **al final** de la lista.
+
+- Si la lista está vacía, el nuevo nodo se convierte en `tail`.
+- Si ya tiene elementos, el nuevo nodo queda después del `tail` actual y pasa a ser el nuevo `tail`.
+
+```ruby
+list = DoubleLinkedList.new
+list.insert_tail(10)  # Lista: [10]
+list.insert_tail(20)  # Lista: [10] ⇄ [20]
+list.insert_tail(30)  # Lista: [10] ⇄ [20] ⇄ [30]
+```
+
+> ⚠️ **Bug conocido:** Cuando la lista está vacía, el código asigna `@tail = new_node.val` (un valor entero) en lugar de `@tail = new_node` (el nodo). Esto causará errores al intentar usar `@tail` como objeto.
+
+---
+
+### `remove_node_by_value(data)`
+
+Recorre la lista y elimina todos los nodos cuyo valor sea igual a `data`.
+
+```ruby
+# Lista: [10] ⇄ [20] ⇄ [10] ⇄ [30]
+list.remove_node_by_value(10)
+# Lista: [20] ⇄ [30]
+```
+
+> ⚠️ **Bug conocido:** Llama a `remove_node(data)` pero `remove_node` no recibe parámetros y usa la variable `current` que no está en su scope. El método `remove_node` debería recibir el nodo actual como argumento.
+
+---
+
+### `remove_duplicated`
+
+Recorre la lista y elimina los nodos con valores **duplicados**, conservando la primera aparición de cada valor.
+
+> ⚠️ **Bug conocido:** Usa `seen.key?(current)` pero `seen` es un `Array` (`[]`), no un `Hash` (`{}`). Debería ser `seen = {}`. Además, llama a `remove_node(data)` en lugar de `remove_node(current)`.
+
+---
+
+### `remove_node(data)`
+
+Método auxiliar que desconecta un nodo de la lista ajustando los punteros de sus vecinos.
+
+- Si el nodo tiene anterior: conecta el anterior con el siguiente.
+- Si no tiene anterior (es el `head`): actualiza `@head`.
+- Si el nodo tiene siguiente: conecta el siguiente con el anterior.
+- Si no tiene siguiente (es el `tail`): actualiza `@tail`.
+
+> ⚠️ **Bug conocido:** Usa la variable `current` directamente pero esta no es un parámetro del método. Debería definirse como `def remove_node(current)`.
+
+---
+
+### `search_by_element(data)`
+
+Busca un elemento en la lista y retorna su **índice** (posición desde 0). Si no lo encuentra, retorna `-1`.
+
+```ruby
+# Lista: [10] ⇄ [20] ⇄ [30]
+list.search_by_element(20)  # => 1
+list.search_by_element(99)  # => -1
+```
+
+### `size`
+
+Recorre la lista, cuenta los nodos e imprime el tamaño en consola.
+
+```ruby
+list.size
+# => "Size of the Doubly Linked List 3"
+```
+
+> ℹ️ **Nota:** Este método ya cuenta el tamaño recorriendo la lista en lugar de usar el atributo `@size`.
+
+## Flujo de ejecución básico
+
+```ruby
+list = DoubleLinkedList.new
+
+list.insert_head(10)   # [10]
+list.insert_head(5)    # [5] ⇄ [10]
+list.insert_tail(20)   # [5] ⇄ [10] ⇄ [20]
+list.insert_tail(10)   # [5] ⇄ [10] ⇄ [20] ⇄ [10]
+
+list.size              # "Size of the Doubly Linked List 4"
+
+list.remove_node_by_value(10)  # Elimina los nodos con valor 10
+# Resultado esperado: [5] ⇄ [20]
+```
